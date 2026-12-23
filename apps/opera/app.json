@@ -1,0 +1,10 @@
+{
+  "module": "opera_browser.dll",
+  "pdb": "opera_browser.dll.pdb",
+  "server": null,
+  "installed": "%LOCALAPPDATA%\\Programs\\Opera\\*\\opera_browser.dll",
+  "mods": {
+    "opera-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

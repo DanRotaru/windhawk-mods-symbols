@@ -3,6 +3,8 @@
 param(
     [ValidatePattern('^[a-z0-9-]+$')][string]$App = 'chrome',
     [string]$ModulePath,
+    # Overrides the app's symbol server: a PDB, or a zip containing it.
+    [string]$PdbUrl,
     [string]$PdbRoot = "$env:ProgramData\Windhawk\Engine\Symbols",
     [switch]$Download,
     [switch]$Force
@@ -11,6 +13,9 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $dir = "$PSScriptRoot/../apps/$App"
 $config = Get-Content "$dir/app.json" -Raw | ConvertFrom-Json -AsHashtable
+$server = $config['server']
+$minCoverage = if ($null -ne $config['minCoverage']) { [double]$config['minCoverage'] } else { 0.7 }
+if (!($minCoverage -ge 0 -and $minCoverage -le 1)) { throw 'minCoverage must be between 0 and 1' }
 $symbols = [Collections.Generic.Dictionary[string,string]]::new([StringComparer]::Ordinal)
 $required = [Collections.Generic.HashSet[string]]::new([StringComparer]::Ordinal)
 foreach ($mod in $config.mods.Keys) {
@@ -30,10 +35,16 @@ if (!$ModulePath) {
     $pattern = [Environment]::ExpandEnvironmentVariables($config.installed)
     $module = Get-ChildItem -Path $pattern -File |
         Sort-Object { $_.VersionInfo.FileVersionRaw } -Descending | Select-Object -First 1
-    if (!$module) { throw "No module matching $pattern" }
+    if (!$module) {
+        if (!$server) {
+            Write-Warning "$App - skipped: not installed, and the vendor publishes no PDBs"
+            return
+        }
+        throw "No module matching $pattern"
+    }
     $ModulePath = $module.FullName
 }
-if ([IO.Path]::GetFileName($ModulePath) -ine $config.module) { throw "Expected $($config.module)" }
+# Electron apps rename electron.exe, so the PDB name below identifies the module.
 $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $ModulePath).Path)
 $pe = $null
 try {
@@ -75,7 +86,7 @@ function Test-CacheRows([string[]]$Rows) {
         } elseif (!$isCode) { throw "Expected executable code for $name" }
         $found++
     }
-    if ($seen.Count -ne $symbols.Count -or $found -lt [Math]::Max(1, [Math]::Floor($symbols.Count * 0.7))) {
+    if ($seen.Count -ne $symbols.Count -or $found -lt [Math]::Max(1, [Math]::Floor($symbols.Count * $minCoverage))) {
         throw "Incomplete cache ($found addresses for $($symbols.Count) names)"
     }
     Write-Host "Verified $found addresses for $($symbols.Count) names"
@@ -99,8 +110,17 @@ if (!$Force -and (Test-Path -LiteralPath $output)) {
     }
 }
 
-$temp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
 $pdb = Join-Path ([IO.Path]::GetFullPath($PdbRoot, $PWD.Path)) "$($config.pdb)\$id\$($config.pdb)"
+if (!(Test-Path -LiteralPath $pdb)) {
+    if (!$PdbUrl -and !$server) {
+        Write-Warning "$App - skipped: the vendor publishes no PDBs and there is no local $pdb"
+        return
+    }
+    if (!$Download) { throw "Missing $pdb. Use -Download to fetch the PDB." }
+    if (!$PdbUrl) { $PdbUrl = "$server/$($config.pdb)/$id/$($config.pdb)" }
+}
+
+$temp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString()))
 Push-Location $temp.FullName
 try {
     $vs = & "$([Environment]::GetFolderPath('ProgramFilesX86'))\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
@@ -108,11 +128,20 @@ try {
     & "$PSScriptRoot/compile-symbols.cmd" $vs
     if ($LASTEXITCODE) { throw 'Compilation failed' }
     if (!(Test-Path -LiteralPath $pdb)) {
-        if (!$Download) { throw "Missing $pdb. Use -Download to fetch the PDB." }
         $pdb = Join-Path $temp.FullName $config.pdb
-        $url = "$($config.server)/$($config.pdb)/$id/$($config.pdb)"
-        curl.exe -fsSL --proto '=https' --compressed --retry 2 -o $pdb $url
+        $isZip = $PdbUrl -like '*.zip'
+        $file = if ($isZip) { "$pdb.zip" } else { $pdb }
+        curl.exe -fsSL --proto '=https,file' --compressed --retry 2 -o $file $PdbUrl
         if ($LASTEXITCODE) { throw "PDB download failed for $id" }
+        if ($isZip) {
+            $zip = [IO.Compression.ZipFile]::OpenRead($file)
+            try {
+                $entry = @($zip.Entries | Where-Object Name -eq $config.pdb)
+                if ($entry.Count -ne 1) { throw "Expected one $($config.pdb) in the archive" }
+                [IO.Compression.ZipFileExtensions]::ExtractToFile($entry[0], $pdb)
+            } finally { $zip.Dispose() }
+            Remove-Item -LiteralPath $file
+        }
     }
     $requests = foreach ($name in $symbols.Keys) { "$($symbols[$name]) $name" }
     $rows = @($requests | .\resolve-symbols.exe "$vs\DIA SDK\bin\amd64\msdia140.dll" $pdb $info.Guid.ToString('B') $info.Age)

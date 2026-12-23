@@ -1,0 +1,11 @@
+{
+  "module": "electron.exe",
+  "pdb": "electron.exe.pdb",
+  "server": "https://symbols.electronjs.org",
+  "installed": "%RUNNER_TEMP%\\electron\\*\\electron.exe",
+  "minCoverage": 0.6,
+  "mods": {
+    "chrome-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

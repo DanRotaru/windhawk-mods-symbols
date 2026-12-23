@@ -1,0 +1,10 @@
+{
+  "module": "ArcCore.dll",
+  "pdb": "ArcCore.dll.pdb",
+  "server": null,
+  "installed": "%ProgramFiles%\\WindowsApps\\TheBrowserCompany.Dia_*_x64__*\\ArcCore.dll",
+  "mods": {
+    "chrome-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

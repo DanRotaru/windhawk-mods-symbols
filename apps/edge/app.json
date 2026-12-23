@@ -1,0 +1,10 @@
+{
+  "module": "msedge.dll",
+  "pdb": "msedge.dll.pdb",
+  "server": "https://msdl.microsoft.com/download/symbols",
+  "installed": "%ProgramFiles(x86)%\\Microsoft\\Edge\\Application\\*\\msedge.dll",
+  "mods": {
+    "chrome-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

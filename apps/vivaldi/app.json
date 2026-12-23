@@ -1,0 +1,10 @@
+{
+  "module": "vivaldi.dll",
+  "pdb": "vivaldi.dll.pdb",
+  "server": null,
+  "installed": "%LOCALAPPDATA%\\Vivaldi\\Application\\*\\vivaldi.dll",
+  "mods": {
+    "vivaldi-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "module": "chrome.dll",
+  "pdb": "chrome.dll.pdb",
+  "server": null,
+  "installed": "%LOCALAPPDATA%\\imput\\Helium\\Application\\*\\chrome.dll",
+  "mods": {
+    "helium-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

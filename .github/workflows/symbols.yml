@@ -27,46 +27,113 @@ permissions:
 concurrency: windhawk-symbols
 
 jobs:
-  update:
+  plan:
     if: github.ref == 'refs/heads/master'
     runs-on: windows-2022
-    timeout-minutes: 60
-    permissions:
-      contents: write
+    timeout-minutes: 15
+    outputs:
+      apps: ${{ steps.apps.outputs.apps }}
     steps:
       - uses: actions/checkout@v4
       - name: Test the resolver
         shell: pwsh
         run: ./tests/test.ps1
-      - name: Prepare app caches
+      - name: List apps
+        id: apps
         shell: pwsh
         env:
           APP_FILTER: ${{ inputs.app }}
-          FORCE_REBUILD: ${{ inputs.force }}
         run: |
           $apps = @(Get-ChildItem ./apps -Directory | Where-Object {
             !$env:APP_FILTER -or $_.Name -ceq $env:APP_FILTER
           })
           if (!$apps.Count) { throw 'No matching app' }
+          $names = @(foreach ($app in $apps) {
+            $config = Get-Content (Join-Path $app.FullName 'app.json') -Raw | ConvertFrom-Json -AsHashtable
+            if ($config['server']) { $app.Name }
+            else { Write-Host "::notice::$($app.Name) skipped - the vendor publishes no PDBs" }
+          })
+          "apps=$(ConvertTo-Json -Compress -InputObject $names)" >> $env:GITHUB_OUTPUT
+
+  generate:
+    needs: plan
+    if: needs.plan.outputs.apps != '[]'
+    name: Generate ${{ matrix.app }}
+    runs-on: windows-2022
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.plan.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare cache
+        shell: pwsh
+        env:
+          APP: ${{ matrix.app }}
+          FORCE_REBUILD: ${{ inputs.force }}
+        run: |
+          # An installer may return the builds to process. Otherwise use the
+          # installed one.
+          $install = "./apps/$env:APP/install.ps1"
+          $builds = @(if (Test-Path -LiteralPath $install) {
+            & $install | Where-Object { $_.PSObject.Properties['ModulePath'] }
+          })
+          if (!$builds.Count) { $builds = @([pscustomobject]@{}) }
           $errors = @()
-          foreach ($app in $apps) {
-            try {
-              $install = Join-Path $app.FullName 'install.ps1'
-              if (Test-Path -LiteralPath $install) { & $install }
-              ./scripts/prepare-symbols.ps1 -App $app.Name -Download -Force:($env:FORCE_REBUILD -eq 'true')
-              git add -- "cache/$($app.Name)/pdb_*.txt"
-              if ($LASTEXITCODE) { throw 'Unable to stage cache' }
-            } catch {
-              $errors += "$($app.Name) - $_"
-            }
+          foreach ($build in $builds) {
+            $params = @{ App = $env:APP; Download = $true; Force = $env:FORCE_REBUILD -eq 'true' }
+            foreach ($property in $build.PSObject.Properties) { $params[$property.Name] = $property.Value }
+            try { ./scripts/prepare-symbols.ps1 @params }
+            catch { $errors += "$_" }
           }
-          git diff --cached --quiet
-          if ($LASTEXITCODE -eq 1) {
-            git config user.name 'github-actions[bot]'
-            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-            git commit -m 'Update Windhawk symbol caches'
-            if ($LASTEXITCODE) { throw 'Cache commit failed' }
-            git push origin HEAD:master
-            if ($LASTEXITCODE) { throw 'Cache push failed' }
-          } elseif ($LASTEXITCODE) { throw 'Cache diff failed' }
+          # Keep only what changed, so the commit job can't revert newer files.
+          foreach ($file in @(git ls-files --others --modified -- "cache/$env:APP")) {
+            $target = "$env:RUNNER_TEMP/out/$env:APP"
+            [void](New-Item -ItemType Directory $target -Force)
+            Copy-Item -LiteralPath $file $target
+          }
           if ($errors.Count) { throw ($errors -join "`n") }
+      - name: Upload changed caches
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: cache-${{ matrix.app }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+          retention-days: 1
+
+  commit:
+    needs: [plan, generate]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.generate.result != 'skipped' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: cache-*
+          path: ${{ runner.temp }}/caches
+          merge-multiple: true
+      - name: Commit caches
+        env:
+          CACHES: ${{ runner.temp }}/caches
+        run: |
+          mkdir -p "$CACHES"
+          cd "$CACHES"
+          find . -type f | while read -r file; do
+            [[ $file =~ ^\./([a-z0-9-]+)/pdb_[0-9A-F]+\.txt$ && -d $GITHUB_WORKSPACE/apps/${BASH_REMATCH[1]} ]] ||
+              { echo "Unexpected file $file"; exit 1; }
+            install -D -m 644 "$file" "$GITHUB_WORKSPACE/cache/$file"
+          done
+          cd "$GITHUB_WORKSPACE"
+          git add -- cache
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update Windhawk symbol caches'
+          git push origin HEAD:master

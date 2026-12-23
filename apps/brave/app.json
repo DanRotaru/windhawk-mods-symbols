@@ -1,0 +1,10 @@
+{
+  "module": "chrome.dll",
+  "pdb": "chrome.dll.pdb",
+  "server": "https://brave-symbols.s3.brave.com",
+  "installed": "%ProgramFiles%\\BraveSoftware\\Brave-Browser\\Application\\*\\chrome.dll",
+  "mods": {
+    "brave-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}
