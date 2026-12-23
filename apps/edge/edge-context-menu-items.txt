@@ -2,13 +2,16 @@ optional public ?GetFont@TypographyProvider@views@@QEBAAEBVFontList@gfx@@HH@Z
 optional public ?SetFontList@Label@views@@UEAAXAEBVFontList@gfx@@@Z
 optional public ?Run@MenuController@views@@QEAAXPEAVWidget@2@PEAVMenuButtonController@2@PEAVMenuItemView@2@AEBVRect@gfx@@W4MenuAnchorPosition@2@W4MenuSourceType@mojom@ui@@W4MenuType@12@_NPEAVWindow@aura@@@Z
 optional public ?GetActiveInstance@MenuController@views@@SAPEAV12@XZ
+optional public ?Cancel@MenuController@views@@QEAAXW4ExitType@12@_N@Z
 optional public ?Cancel@MenuController@views@@QEAAXW4ExitType@12@@Z
 optional public ?RunMenuAt@ToolkitDelegateViews@@QEAAXPEAVWidget@views@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
+optional public ??0AppMenu@@QEAA@PEAVBrowserWindowInterface@@PEAVMenuModel@ui@@HV?$RepeatingCallback@$$A6AXXZ@base@@@Z
 optional public ??0AppMenu@@QEAA@PEAVBrowser@@PEAVMenuModel@ui@@HV?$RepeatingCallback@$$A6AXXZ@base@@@Z
 optional public ?RunMenu@AppMenu@@QEAAXPEAVMenuButtonController@views@@W4MenuSourceType@mojom@ui@@@Z
 optional public ?RunMenu@AppMenu@@QEAAXPEAVWidget@views@@AEBVRect@gfx@@W4MenuSourceType@mojom@ui@@@Z
 optional public ?ShowContextMenuForTab@BrowserTabStripController@@UEAAXPEAVTab@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
 optional public ?ShowContextMenuForViewImpl@TabContextMenuController@TabStrip@@UEAAXPEAVView@views@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
+optional public ?ShowContextMenuForViewImpl@TabView@@MEAAXPEAVView@views@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
 optional public ?ShowContextMenuForViewImpl@TabView@@EEAAXPEAVView@views@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
 optional public ?ShowContextMenuForViewImpl@TabGroupHeader@@UEAAXPEAVView@views@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
 optional public ?ShowContextMenuForViewImpl@TabGroupHeaderView@@UEAAXPEAVView@views@@AEBVPoint@gfx@@W4MenuSourceType@mojom@ui@@@Z
@@ -94,7 +97,6 @@ optional public ?SetVisible@View@views@@QEAAX_N@Z
 optional public ?InvalidateLayout@View@views@@QEAAX_N@Z
 optional public ?PreferredSizeChanged@View@views@@MEAAXXZ
 optional public ?PreferredSizeChanged@View@views@@UEAAXXZ
-optional public ?GetLayoutConstant@@YAHW4LayoutConstant@@@Z
 optional public ??0ToolbarActionView@@QEAA@PEAVToolbarActionViewModel@@PEAVDelegate@0@@Z
 optional public ?CalculatePreferredSize@ToolbarActionView@@EEBA?AVSize@gfx@@AEBVSizeBounds@views@@@Z
 optional public ??_GToolbarActionView@@UEAAPEAXI@Z

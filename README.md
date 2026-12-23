@@ -11,7 +11,7 @@ it was made from.
 | Chrome | Google | Stable | 91 of 104 | 61 of 62 |
 | Chromium | Snapshot archive | One snapshot per stable milestone | 90 of 104 | 62 of 62 |
 | Electron | Electron | Newest release of the latest three majors | 53 to 57 of 104 | 55 to 58 of 62 |
-| Edge | Microsoft | Stable | 88 of 104 | 60 of 62 |
+| Edge | Microsoft | Stable | 90 of 106 | 60 of 62 |
 | Brave | Brave | Stable | 93 of 108 | 60 of 62 |
 | Dia | None found | None | - | - |
 | Vivaldi | None found | None | - | - |
