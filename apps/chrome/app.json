@@ -1,0 +1,10 @@
+{
+  "module": "chrome.dll",
+  "pdb": "chrome.dll.pdb",
+  "server": "https://chromium-browser-symsrv.commondatastorage.googleapis.com",
+  "installed": "%ProgramFiles%\\Google\\Chrome\\Application\\*\\chrome.dll",
+  "mods": {
+    "chrome-context-menu-items": "chromeDllHooks",
+    "chrome-pip-customizer": "chromeDllHooks"
+  }
+}

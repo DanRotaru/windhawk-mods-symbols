@@ -1,0 +1,72 @@
+name: Update Windhawk symbols
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App directory name (leave blank for all apps)
+        required: false
+        type: string
+      force:
+        description: Rebuild even if the cache is complete
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 5,17 * * *'
+  push:
+    branches: [master]
+    paths:
+      - 'apps/**'
+      - 'scripts/**'
+      - 'tests/**'
+      - '.github/workflows/symbols.yml'
+
+permissions:
+  contents: read
+
+concurrency: windhawk-symbols
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/master'
+    runs-on: windows-2022
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Test the resolver
+        shell: pwsh
+        run: ./tests/test.ps1
+      - name: Prepare app caches
+        shell: pwsh
+        env:
+          APP_FILTER: ${{ inputs.app }}
+          FORCE_REBUILD: ${{ inputs.force }}
+        run: |
+          $apps = @(Get-ChildItem ./apps -Directory | Where-Object {
+            !$env:APP_FILTER -or $_.Name -ceq $env:APP_FILTER
+          })
+          if (!$apps.Count) { throw 'No matching app' }
+          $errors = @()
+          foreach ($app in $apps) {
+            try {
+              $install = Join-Path $app.FullName 'install.ps1'
+              if (Test-Path -LiteralPath $install) { & $install }
+              ./scripts/prepare-symbols.ps1 -App $app.Name -Download -Force:($env:FORCE_REBUILD -eq 'true')
+              git add -- "cache/$($app.Name)/pdb_*.txt"
+              if ($LASTEXITCODE) { throw 'Unable to stage cache' }
+            } catch {
+              $errors += "$($app.Name) - $_"
+            }
+          }
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 1) {
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Update Windhawk symbol caches'
+            if ($LASTEXITCODE) { throw 'Cache commit failed' }
+            git push origin HEAD:master
+            if ($LASTEXITCODE) { throw 'Cache push failed' }
+          } elseif ($LASTEXITCODE) { throw 'Cache diff failed' }
+          if ($errors.Count) { throw ($errors -join "`n") }

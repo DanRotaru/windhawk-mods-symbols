@@ -1,0 +1,9 @@
+*.dll
+*.pdb
+*.exe
+*.obj
+*.lib
+*.exp
+*.msi
+*.tmp
+*.gz
