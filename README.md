@@ -17,11 +17,14 @@ options.optionsSize = sizeof(options);
 options.noUndecoratedSymbols = TRUE;
 options.onlineCacheUrl =
     L"https://raw.githubusercontent.com/DanRotaru/windhawk-mods-symbols/master/cache/chrome/";
-options.symbolServer = L"";
+options.symbolServer = L"https://chromium-browser-symsrv.commondatastorage.googleapis.com";
 ```
 
-An empty symbol server disables full PDB downloads for that lookup. The mods
-may be inactive until a cache is available. Keep write access to this
+Both Chrome mods automatically fall back to Chromium's official symbol server
+if the local and GitHub caches cannot resolve the symbols. The full PDB can
+take several gigabytes. Windhawk caches resolved addresses locally.
+
+Keep write access to this
 repository restricted because the mods use these offsets inside the app.
 
 ## Publishing
